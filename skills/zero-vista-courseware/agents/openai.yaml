@@ -1,0 +1,3 @@
+interface:
+  display_name: "ZeroVista K12 动态课件"
+  short_description: "将各学段、各学科的教学材料制作成可交互、可离线演示的 HTML 课件"

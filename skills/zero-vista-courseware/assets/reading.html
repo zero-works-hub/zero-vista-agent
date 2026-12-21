@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>窗边的纸船 · 阅读与证据</title>
+<style>
+* { box-sizing:border-box }
+body { margin:auto; max-width:1100px; padding:clamp(18px,5vw,64px); background:#f5f8fc; color:#162e49; font:18px/1.7 "PingFang SC","Microsoft YaHei",sans-serif }
+header,nav { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between }
+header { font-size:16px; color:#415b78 }
+h1 { font: bold clamp(32px,5vw,56px)/1.2 "Songti SC",serif; margin:24px 0 10px }
+p { margin:8px 0 }
+button { font:inherit; padding:8px 16px; border-radius:10px; color:inherit; background:white; border:1px solid #8ea9c6; cursor:pointer; min-height:44px }
+button:focus-visible { outline:3px solid #095dc8; outline-offset:3px }
+button:hover { background:#edf5ff }
+article { position:relative; margin:26px 0; padding:clamp(14px,3vw,38px); background:white; border-radius:6px; box-shadow:0 10px 30px #11386d0a }
+article button { display:block; text-align:left; font:clamp(19px,2.25vw,26px)/1.8 "Songti SC","SimSun",serif; padding:6px 10px; border:0; border-radius:3px; margin:4px 0 }
+article [aria-pressed=true] { text-decoration:underline; text-underline-offset:5px; background:#ffed9d; box-shadow:inset 4px 0 #ae6100 }
+#show { background:#185aa0; color:white; border-color:transparent }
+#review { margin-top:18px; padding:12px 20px; background:#e2edf9; border-left:4px solid #185aa0 }
+#review:empty { display:none }
+#hint, #count { font-size:16px; color:#415b78 }
+svg { width:clamp(72px,13vw,136px); float:right; margin-top:15px }
+</style>
+</head>
+<body>
+<header><span>小学语文　·　阅读与表达</span><button id="reset">重讲</button></header>
+<svg viewBox="0 0 152 112" aria-hidden="true">
+  <path fill="#95c8ed" d="M4 64 78 83 146 46 117 88 44 97Z"/>
+  <path fill="#3478b4" d="M4 64 65 55 78 83Z"/>
+  <path fill="#c3def3" d="M146 46 65 55 78 83Z"/>
+  <path fill="#fff" stroke="#619cc6" stroke-width="2" d="M39 72 65 14 111 65 78 83Z"/>
+  <path fill="#e1eef7" d="M65 17 78 80 43 71Z"/>
+  <path fill="none" stroke="#568bb6" stroke-width="2" d="M15 106 127 96M128 105l22-2"/>
+</svg>
+<h1>窗边的纸船</h1>
+<p>你觉得小满在等什么？选出文中支持你想法的句子。</p>
+<p id="hint">原创短文。点一下标记，再点取消。可以多选。</p>
+<article aria-label="阅读材料"></article>
+<nav><span id="count" role="status"></span><button id="show">看看另一种读法</button></nav>
+<div id="review" role="status"></div>
+<script>
+const lines = [
+  ['放学后，小满把两只纸船并排放在窗台上。','两只船也许是为两个人准备的。单凭数量，还不知道另一个人是谁。'],
+  ['雨点渐渐稀了，她用手指在玻璃上画出一条弯弯的小河。','她也许盼着雨停，好让纸船下水。想象中的小河给了我们线索。'],
+  ['楼道里一响起脚步声，她就直起身，朝门口望去。','她一次次望向门口，可能在等人。脚步声还不能确定来者的身份。'],
+  ['那只蓝的，她又轻轻往对面的空椅子前推了推。','空椅子和留下的蓝船，让人想到她还在等一个一起玩的人。']
+];
+const article = document.querySelector('article');
+const review = document.getElementById('review');
+const count = document.getElementById('count');
+const chosen = new Set();
+function render() {
+  review.replaceChildren();
+  count.textContent = '已选 ' + chosen.size + ' 句';
+  Array.from(article.children).forEach((button,i) => button.setAttribute('aria-pressed',chosen.has(i)));
+}
+lines.forEach(([line],i) => {
+  const button = document.createElement('button');
+  button.textContent = line;
+  button.onclick = () => {
+    if (chosen.has(i)) chosen.delete(i);
+    else chosen.add(i);
+    render();
+  };
+  article.append(button);
+});
+document.getElementById('show').onclick = () => {
+  review.replaceChildren();
+  if (!chosen.size) {
+    review.textContent = '先找一找小满做了什么。哪些动作让你有了猜想？';
+    return;
+  }
+  for (const i of chosen) {
+    const p = document.createElement('p');
+    p.textContent = '第 ' + (i+1) + ' 句　' + lines[i][1];
+    review.append(p);
+  }
+  const prompt = document.createElement('strong');
+  prompt.textContent = '换个角度想想，她能不能同时等两件事？和同桌各找一句作证，说说哪些是原文，哪些是猜想。';
+  review.append(prompt);
+};
+document.getElementById('reset').onclick = () => { chosen.clear(); render(); };
+render();
+</script>
+</body>
+</html>

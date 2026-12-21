@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四拍小乐队 · 节奏创编</title>
+<style>
+* { box-sizing:border-box }
+body { margin:auto; max-width:1060px; background:#20183b; color:#fff9e9; padding:clamp(18px,5vw,60px); font:18px/1.6 "PingFang SC","Microsoft YaHei",sans-serif }
+header,nav { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+header { justify-content:space-between; color:#efdaff }
+button { color:inherit; background:#3b3159; border:1px solid #817499; font:inherit; padding:8px 14px; border-radius:12px; cursor:pointer; min-height:44px }
+button:focus-visible { outline:3px solid white; outline-offset:3px }
+button:hover { border-color:#fff }
+button:disabled { opacity:.58; cursor:default }
+h1 { font-size:clamp(30px,5vw,56px); margin:28px 0 4px }
+p { margin:8px 0 }
+#grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(8px,2vw,24px); margin:32px 0 }
+#grid button { min-height:clamp(110px,18vw,188px); padding:8px 2px; font-weight:650; font-size:clamp(18px,3vw,30px) }
+#grid b { display:block; font:700 clamp(30px,6vw,62px)/1.3 system-ui }
+#grid [data-sound="1"] { background:#f3c669; color:#31213b }
+#grid [data-sound="2"] { background:#bcabea; color:#21172e }
+#grid .now { outline:4px solid #72efd8; outline-offset:4px; text-decoration:underline }
+#play { background:#72efd8; color:#20183b; font-weight:bold }
+#mix { margin-top:32px; padding:20px 0; border-top:1px solid #605478 }
+#message { color:#92f6e2; min-height:2em }
+#saved { font-size:17px; color:#efdaff }
+</style>
+</head>
+<body>
+<header>音乐　/　节奏创编<button id="reset">重讲</button></header>
+<h1>哪一拍静下来，更好听？</h1>
+<p>点拍子切换拍手、拍腿和休止。跟着亮起的数字做动作，休止时心里数拍。</p>
+<div id="grid" role="group" aria-label="四拍节奏"></div>
+<nav>
+  <button id="play">播放</button>
+  <button id="save">留作对照</button>
+  <button id="swap" disabled>交换两版</button>
+  <span>每分钟 96 拍</span>
+</nav>
+<p id="message" role="status"></p>
+<div id="mix">
+  <p id="saved"></p>
+  <p>先跟同桌合拍，再改一拍。比较两版，哪里有停顿？拍子有没有变快？</p>
+  <p>数字代表拍位，高低提示音对应拍手和拍腿。没有声音时也可以看亮框跟拍。</p>
+</div>
+<script>
+const id = key => document.getElementById(key);
+const names = ['休止','拍手','拍腿'];
+const original = [1,2,1,0], beat = 60/96;
+let pattern = original.slice(), saved, audio, timer, cursor = 0;
+const cells = original.map((_,i) => {
+  const button = document.createElement('button');
+  button.onclick = () => { stop(); pattern[i] = (pattern[i]+1)%3; draw(); };
+  id('grid').append(button);
+  return button;
+});
+function draw() {
+  cells.forEach((button,i) => {
+    button.dataset.sound = pattern[i];
+    const b = document.createElement('b');
+    b.textContent = i+1;
+    button.replaceChildren(b,names[pattern[i]]);
+    button.setAttribute('aria-label','第'+(i+1)+'拍 '+names[pattern[i]]);
+  });
+  id('saved').textContent = saved ? '对照版　'+saved.map(i=>names[i]).join('　') : '还没有对照版';
+  id('swap').disabled = !saved;
+}
+function stop(pause = false) {
+  cancelAnimationFrame(timer);
+  timer = null;
+  if (audio) { audio.close(); audio = null; }
+  if (!pause) cursor = 0;
+  cells.forEach(button=>button.classList.remove('now'));
+  id('play').textContent = pause ? '继续' : '播放';
+  id('message').textContent = pause ? '已暂停，继续时从当前拍重新开始。' : '';
+}
+function play() {
+  if (timer != null) return stop(true);
+  const start = cursor;
+  try {
+    audio = new AudioContext();
+    if (audio.state !== 'running') { audio.close(); audio = null; }
+  } catch { audio = null; }
+  const now = () => audio ? audio.currentTime : performance.now()/1000;
+  const first = now() + 0.06;
+  if (audio) for (let i=start;i<4;i++) {
+    if (!pattern[i]) continue;
+    const time = first+(i-start)*beat, tone = audio.createOscillator(), gain = audio.createGain();
+    tone.frequency.value = pattern[i] === 1 ? 740 : 294;
+    gain.gain.setValueAtTime(0.16,time);
+    gain.gain.exponentialRampToValueAtTime(0.001,time+0.14);
+    tone.connect(gain).connect(audio.destination);
+    tone.start(time);
+    tone.stop(time+0.15);
+  }
+  id('play').textContent = '暂停';
+  id('message').textContent = audio ? '准备，跟拍！' : '当前仅显示节拍，请跟着亮框拍读。';
+  function tick() {
+    cursor = start + Math.max(0,Math.floor((now()-first)/beat));
+    if (cursor >= 4) return stop();
+    cells.forEach((button,i)=>button.classList.toggle('now',i===cursor));
+    timer = requestAnimationFrame(tick);
+  }
+  tick();
+}
+id('play').onclick = play;
+id('save').onclick = () => { stop(); saved = pattern.slice(); draw(); };
+id('swap').onclick = () => { stop(); [saved,pattern] = [pattern,saved]; draw(); };
+id('reset').onclick = () => {
+  stop();
+  if ((saved || pattern.some((v,i)=>v!==original[i])) && id('reset').textContent !== '确认清空') {
+    id('reset').textContent = '确认清空';
+    id('message').textContent = '重讲会清空两版。请先记下节奏，或点任一拍继续编辑。';
+    return;
+  }
+  pattern = original.slice(); saved = null; draw();
+};
+document.addEventListener('click', event => {
+  if (event.target!==id('reset') || !saved && pattern.every((v,i)=>v===original[i])) id('reset').textContent='重讲';
+});
+window.addEventListener('pagehide',()=>stop());
+draw();
+</script>
+</body>
+</html>
